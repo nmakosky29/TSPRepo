@@ -1,9 +1,9 @@
 package com.tsp4.library.Connect4;
+import java.io.File;
+
 import static com.tsp4.jsontools.jsonReader;
 
 import tools.jackson.databind.JsonNode;
-
-import java.io.File;
 
 public class Main {
 
