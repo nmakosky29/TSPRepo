@@ -28,13 +28,8 @@ public class Main {
         char shipChar = config.get("shipChar").asString().charAt(0);
         char hitChar = config.get("hitChar").asString().charAt(0);
         char missChar = config.get("missChar").asString().charAt(0);
+        char cursorChar = config.get("cursorChar").asString().charAt(0);
 
-        char[][] board = BoardFunctions.initBoard(cols, rows, waterChar);
-
-        BoardFunctions.printBoard(board, rows, cols);
-
-        /* aiInit() and printShipBoards() are for bot testing */
-        BotFunctions.aiInit(cols, rows, waterChar, shipChar);
-        BotFunctions.printShipBoards();
+        GameLoop.start(cols, rows, waterChar, shipChar, hitChar, missChar, cursorChar);
     }
 }

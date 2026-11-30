@@ -1,14 +1,9 @@
 package com.tsp4.library.Battleship;
 
-import java.io.File;
 import java.util.ArrayList;
 
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
-
-import tools.jackson.databind.JsonNode;
-
-import static com.tsp4.jsontools.jsonReader;
 
 public class GameLoop {
 
@@ -45,31 +40,17 @@ public class GameLoop {
         }
     }
     
-    public static void main(String[] args) {
+    public static void start(
+            int cols,
+            int rows,
+            char waterChar,
+            char shipChar,
+            char hitChar,
+            char missChar,
+            char cursorChar) {
 
         try {
 
-            File parentDir =
-                    new File(Main.class.getResource(".").toURI());
-
-            if (!parentDir.exists()) {
-                throw new Exception("parentDir not found");
-            }
-
-            File configFile =
-                    new File(parentDir, "config.json");
-
-            JsonNode config = jsonReader(configFile);
-
-            int cols = config.get("columns").asInt();
-            int rows = config.get("rows").asInt();
-
-            char waterChar = config.get("waterChar").asString().charAt(0);
-            char shipChar = config.get("shipChar").asString().charAt(0);
-            char hitChar = config.get("hitChar").asString().charAt(0);
-            char missChar = config.get("missChar").asString().charAt(0);
-            char cursorChar = config.get("cursorChar").asString().charAt(0);
-            
             BoardFunctions.initSymbols(
                     waterChar,
                     shipChar,
