@@ -131,9 +131,9 @@ public class BoardFunctions {
             System.out.print(letter + " ");
         }
 
-        System.out.print("      ");
+        System.out.print("        ");
 
-        System.out.print("  ");
+        System.out.print("");
 
         for (char letter : letters) {
             System.out.print(letter + " ");
