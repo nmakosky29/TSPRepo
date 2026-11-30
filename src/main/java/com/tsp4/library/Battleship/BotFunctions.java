@@ -321,6 +321,26 @@ public class BotFunctions {
             }
         }
     }
+    
+    /*
+     * Returns true if specified location on bot board contains a hit marker
+     */
+    protected static boolean wasHit(int row, int col, char hitChar) {
+        return incomingShots[row][col] == hitChar;
+    }
+    
+    /*
+     * Returns bot ships currently sunk
+     */
+    protected static int getNumShipsSunk() {
+        int sunk = 0;
+        for (Ship ship : ships) {
+            if (ship.isSunk()) {
+                sunk++;
+            }
+        }
+        return sunk;
+    }
 
     /**
      * A ship object that stores the rows, cols of it parts, the number of hits it has received, its length,
@@ -396,4 +416,49 @@ public class BotFunctions {
         }
     }
 
+    /**
+     * Returns the status of every bot ship.
+     */
+    protected static ArrayList<String>getShipStatuses() {
+
+        ArrayList<String> result =
+                new ArrayList<>();
+
+        for (Ship ship : ships) {
+
+            if (ship.isSunk()) {
+
+                result.add(
+                        ship.getName()
+                        + " (SUNK)");
+
+            } else {
+
+                result.add(
+                        ship.getName());
+            }
+        }
+
+        return result;
+    }
+    
+    /**
+     * Returns a list of ships that are still alive.
+     */
+    protected static ArrayList<String>getRemainingShips() {
+
+        ArrayList<String> result =
+                new ArrayList<>();
+
+        for (Ship ship : ships) {
+
+            if (!ship.isSunk()) {
+
+                result.add(
+                        ship.getName());
+            }
+        }
+
+        return result;
+    }
 }

@@ -1,6 +1,7 @@
 package com.tsp4.library.Battleship;
 
 import java.io.File;
+import java.util.ArrayList;
 
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
@@ -13,6 +14,37 @@ public class GameLoop {
 
     private static final int[] SHIPS = {5, 4, 3, 3, 2};
 
+    private static class PlayerShip {
+
+        private ArrayList<Integer> cells =
+                new ArrayList<>();
+
+        private int hits;
+
+        private final int length;
+
+        PlayerShip(int length) {
+            this.length = length;
+        }
+
+        boolean contains(int row, int col) {
+            return cells.contains(row * 10 + col);
+        }
+
+        boolean hit() {
+            hits++;
+            return hits >= length;
+        }
+
+        boolean sunk() {
+            return hits >= length;
+        }
+
+        ArrayList<Integer> getCells() {
+            return cells;
+        }
+    }
+    
     public static void main(String[] args) {
 
         try {
@@ -63,7 +95,8 @@ public class GameLoop {
             boolean horizontal = true;
 
             int currentShipIndex = 0;
-
+            ArrayList<PlayerShip> playerShips = new ArrayList<>();
+            
             try (Terminal terminal =
                          TerminalBuilder.builder()
                                  .system(true)
@@ -88,15 +121,20 @@ public class GameLoop {
                     BoardFunctions.redraw(displayBoard);
 
                     System.out.println();
+
                     System.out.println(
                             "Place ship of length "
                                     + currentShipLength);
+
                     System.out.println(
                             "WASD = Move");
+
                     System.out.println(
                             "R = Rotate");
+
                     System.out.println(
                             "Space = Place");
+
                     System.out.println(
                             "Q = Quit");
 
@@ -121,15 +159,18 @@ public class GameLoop {
                                 horizontal,
                                 shipChar)) {
 
-                            placeShip(
-                                    playerBoard,
-                                    cursorRow,
-                                    cursorCol,
-                                    currentShipLength,
-                                    horizontal,
-                                    shipChar);
+                        	PlayerShip ship =
+                        	        placeShip(
+                        	                playerBoard,
+                        	                cursorRow,
+                        	                cursorCol,
+                        	                currentShipLength,
+                        	                horizontal,
+                        	                shipChar);
 
-                            currentShipIndex++;
+                        	playerShips.add(ship);
+
+                        	currentShipIndex++;
                         }
 
                         continue;
@@ -167,11 +208,24 @@ public class GameLoop {
                     }
                 }
 
-                BoardFunctions.redraw(playerBoard);
-
                 if (currentShipIndex == SHIPS.length) {
-                    System.out.println(
-                            "All ships placed!");
+
+                    char[][] targetBoard =
+                            BoardFunctions.initBoard(
+                                    cols,
+                                    rows,
+                                    waterChar);
+
+                    runGame(
+                            terminal,
+                            playerBoard,
+                            targetBoard,
+                            playerShips,
+                            waterChar,
+                            shipChar,
+                            hitChar,
+                            missChar,
+                            cursorChar);
                 }
 
             }
@@ -225,6 +279,264 @@ public class GameLoop {
 
         return temp;
     }
+    
+    private static char[][] createTargetDisplay(
+            char[][] board,
+            int cursorRow,
+            int cursorCol,
+            char cursorChar) {
+
+        char[][] temp =
+                new char[board.length][board[0].length];
+
+        for (int r = 0; r < board.length; r++) {
+
+            System.arraycopy(
+                    board[r],
+                    0,
+                    temp[r],
+                    0,
+                    board[r].length);
+        }
+
+        temp[cursorRow][cursorCol] =
+                cursorChar;
+
+        return temp;
+    }
+    
+    private static void runGame(
+            Terminal terminal,
+            char[][] playerBoard,
+            char[][] targetBoard,
+            ArrayList<PlayerShip> playerShips,
+            char waterChar,
+            char shipChar,
+            char hitChar,
+            char missChar,
+            char cursorChar)
+            throws Exception {
+
+        int cursorRow = 0;
+        int cursorCol = 0;
+
+        while (true) {
+
+        	char[][] display =
+        	        createTargetDisplay(
+        	                targetBoard,
+        	                cursorRow,
+        	                cursorCol,
+        	                cursorChar);
+
+        	BoardFunctions.redrawDualBoards(
+        	        playerBoard,
+        	        display);
+
+            System.out.println();
+
+            System.out.println(
+                    "Enemy Fleet");
+
+            System.out.println(
+                    "------------");
+
+            for (String ship
+                    : BotFunctions.getShipStatuses()) {
+
+                System.out.println(ship);
+            }
+
+            System.out.println();
+            System.out.println(
+                    "WASD = Move");
+            System.out.println(
+                    "SPACE = Fire");
+            System.out.println(
+                    "Q = Quit");
+
+            int ch =
+                    terminal.reader().read();
+
+            if (ch == 'q'
+                    || ch == 'Q') {
+
+                return;
+            }
+
+            switch (
+                    Character.toLowerCase(
+                            (char) ch)) {
+
+            case 'w':
+                cursorRow =
+                        Math.max(
+                                0,
+                                cursorRow - 1);
+                continue;
+
+            case 's':
+                cursorRow =
+                		Math.min(
+                		        targetBoard.length - 1,
+                		        cursorRow + 1);
+                continue;
+
+            case 'a':
+                cursorCol =
+                        Math.max(
+                                0,
+                                cursorCol - 1);
+                continue;
+
+            case 'd':
+                cursorCol =
+                		Math.min(
+                		        targetBoard[0].length - 1,
+                		        cursorCol + 1);
+                continue;
+            }
+
+            if (ch != ' ') {
+                continue;
+            }
+
+            if (targetBoard[cursorRow][cursorCol]
+                    == hitChar
+                    || targetBoard[cursorRow][cursorCol]
+                    == missChar) {
+
+                continue;
+            }
+
+            BoardFunctions.Shot result =
+                    BotFunctions.aiPlay(
+                            new BoardFunctions.Shot(
+                                    cursorRow,
+                                    cursorCol,
+                                    false,
+                                    0),
+                            hitChar,
+                            shipChar,
+                            missChar,
+                            waterChar);
+
+            if (result == null) {
+                continue;
+            }
+
+            if (BotFunctions.wasHit(
+                    cursorRow,
+                    cursorCol,
+                    hitChar)) {
+
+                targetBoard[cursorRow][cursorCol] =
+                        hitChar;
+
+            } else {
+
+                targetBoard[cursorRow][cursorCol] =
+                        missChar;
+            }
+
+            if (BotFunctions.getNumShipsSunk()
+                    == SHIPS.length) {
+
+            	BoardFunctions.redrawDualBoards(
+            	        playerBoard,
+            	        targetBoard);
+
+                System.out.println();
+                System.out.println(
+                        "YOU WIN!");
+
+                return;
+            }
+
+            int botRow = result.row();
+            int botCol = result.col();
+
+            if (botRow < 0
+                    || botCol < 0) {
+
+                return;
+            }
+
+            char marker;
+
+            if (playerBoard[botRow][botCol]
+                    == shipChar) {
+
+                playerBoard[botRow][botCol] =
+                        hitChar;
+
+                marker = hitChar;
+
+            } else {
+
+                if (playerBoard[botRow][botCol]
+                        == waterChar) {
+
+                    playerBoard[botRow][botCol] =
+                            missChar;
+                }
+
+                marker = missChar;
+            }
+
+            BotFunctions.reportMarker(
+                    botRow,
+                    botCol,
+                    marker);
+
+            for (PlayerShip ship
+                    : playerShips) {
+
+                if (!ship.contains(
+                        botRow,
+                        botCol)) {
+
+                    continue;
+                }
+
+                boolean sunk =
+                        ship.hit();
+
+                if (sunk) {
+
+                    BotFunctions.reportSunk(
+                            ship.getCells(),
+                            '!');
+                }
+
+                break;
+            }
+
+            int sunkShips = 0;
+
+            for (PlayerShip ship
+                    : playerShips) {
+
+                if (ship.sunk()) {
+                    sunkShips++;
+                }
+            }
+
+            if (sunkShips
+                    == SHIPS.length) {
+
+            	BoardFunctions.redrawDualBoards(
+            	        playerBoard,
+            	        targetBoard);
+
+                System.out.println();
+                System.out.println(
+                        "BOT WINS!");
+
+                return;
+            }
+        }
+    }
 
     private static boolean canPlaceShip(
             char[][] board,
@@ -264,13 +576,16 @@ public class GameLoop {
         return true;
     }
 
-    private static void placeShip(
+    private static PlayerShip placeShip(
             char[][] board,
             int startRow,
             int startCol,
             int shipLength,
             boolean horizontal,
             char shipChar) {
+
+        PlayerShip ship =
+                new PlayerShip(shipLength);
 
         for (int i = 0; i < shipLength; i++) {
 
@@ -285,6 +600,11 @@ public class GameLoop {
                             : startCol;
 
             board[row][col] = shipChar;
+
+            ship.getCells().add(
+                    row * 10 + col);
         }
+
+        return ship;
     }
 }
