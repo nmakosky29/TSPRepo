@@ -82,21 +82,43 @@ public class Launcher {
                                 if (!new File(gameDir, "Main.class").exists()) {
                                     System.out.println("No Main.java found in " + gameDir.getAbsolutePath());
                                     
+                                    System.out.println("Press enter to return to the menu.");
+                                    sc.nextLine();
+
                                     // Otherwise, launch game using ProcessBuilder
                                 } else {
                                     try {
-                                        String mainClass = "com.tsp4.library." + gameDir.getName() + ".Main";
-                                        int exitCode = new ProcessBuilder("java", "-cp", System.getProperty("java.class.path"), mainClass)
-                                                .inheritIO()
-                                                .start()
-                                                .waitFor();
-                                        System.out.println("\nGame exited with code " + exitCode);
+                                        // While loop to facilitate restarting the game
+                                        boolean doneWithGame = false;
+                                        while (!doneWithGame) {
+
+                                            String mainClass = "com.tsp4.library." + gameDir.getName() + ".Main";
+                                            int exitCode = new ProcessBuilder("java", "-cp", System.getProperty("java.class.path"), mainClass)
+                                                    .inheritIO()
+                                                    .start()
+                                                    .waitFor();
+                                                    
+                                            System.out.println("\n(Press enter to continue.)");
+                                            sc.nextLine();
+            
+                                            clearConsole();
+                                            // Game Over menu. Options for replaying or going back to menu.
+                                            System.out.println("--------------------------------------");
+                                            System.out.println("Game exited with code " + exitCode);
+                                            System.out.println("\n\t1. Replay");
+                                            System.out.println("\t2. Exit to menu");
+
+                                            // For now, if user types "1", game will replay, and any other input will exit to menu
+                                            String replayString = sc.nextLine().trim();
+                                            int replayInt = Integer.parseInt(replayString);
+                                            if (replayInt != 1)
+                                                doneWithGame = true;
+
+                                        }
                                     } catch (IOException | InterruptedException e) {
                                         System.out.println("Could not launch game: " + e);
                                     }
                                 }
-                                System.out.println("Press enter to return to the menu.");
-                                sc.nextLine();
                             } else if (choice == library.size()+1) {
                                 validInput = true;
                             }
