@@ -9,8 +9,19 @@ public class BotFunctions {
     private static char[][] outgoingShots;
     private static char[][] incomingShots;
     private static ArrayList<Ship> ships = new ArrayList<>();
+    private static ArrayList<Integer> availableCells = new ArrayList<>();
+    private static int[] playerShips;
 
     private static final Random random = new Random();
+
+    private static void initAvailableCells() {
+        for (int i = 0; i < 10; i++) {
+            for (int j = 0; j < 10; j++) {
+                availableCells.add(i * 10 + j);
+            }
+        }
+
+    }
 
     /**
      * Creates the bot's outgoing shots board and incoming shots board. They live in this class for the game.
@@ -23,6 +34,7 @@ public class BotFunctions {
     protected static void aiInit(int cols, int rows, char waterChar, char shipChar) {
         incomingShots = new char[rows][cols];
         outgoingShots = new char[rows][cols];
+        playerShips = new int[]{2, 3, 3, 4, 5};
 
         for (int i = 0; i < rows; i++) {
             for (int j = 0; j < cols; j++) {
@@ -31,7 +43,10 @@ public class BotFunctions {
             }
         }
 
+        availableCells.clear();
+        ships.clear();
         placeShips(shipChar);
+        initAvailableCells();
     }
 
     /**
@@ -129,6 +144,8 @@ public class BotFunctions {
             incomingShots[row + i][col] = shipChar;
             ship.addCoordinate(row + i, col);
         }
+
+        ships.add(ship);
     }
 
     /**
@@ -169,7 +186,7 @@ public class BotFunctions {
      * @param missChar
      * @param waterChar
      * @return a Shot that gives the bot's row and col for its chosen firing position, says if the player's shot
-     * sunk any of the bot's ships, and says if the player has sunk all of the bot's ships. Returns null if the player
+     * sunk any of the bot's ships, and says the number of bot ships sunk. Returns null if the player
      * needs to choose a new firing position.
      */
     protected static BoardFunctions.Shot aiPlay(BoardFunctions.Shot incomingShot,
@@ -178,6 +195,14 @@ public class BotFunctions {
         int inRow = incomingShot.row();
         int inCol = incomingShot.col();
         boolean sunk = false;
+
+        if (inRow > 9 || inRow < 0 || inCol > 9 || inCol < 0) return null;
+
+        // Place a marker unless position already contains one
+        if (incomingShots[inRow][inCol] == shipChar) incomingShots[inRow][inCol] = hitChar;
+        else if (incomingShots[inRow][inCol] == missChar) return null;
+        else if (incomingShots[inRow][inCol] == hitChar) return null;
+        else incomingShots[inRow][inCol] = missChar;
 
         // For each known ship, check if it contains the incoming shot location
         for (Ship ship : ships) {
@@ -190,94 +215,111 @@ public class BotFunctions {
             }
         }
 
-        // Place a marker unless position already contains one
-        if (incomingShots[inRow][inCol] == shipChar) incomingShots[inRow][inCol] = hitChar;
-        else if (incomingShots[inRow][inCol] == missChar) return null;
-        else if (incomingShots[inRow][inCol] == hitChar) return null;
-        else incomingShots[inRow][inCol] = missChar;
-
-        // Inits bot's selected firing position
-        int row = -1;
-        int col = 0;
-
-        // Outer while loop handles all firing position selection logic
-        boolean flag = false;
-        while (!flag) {
-
-            // Selects random position as long as it is not a missChar or hitChar
-            while (row == -1 || outgoingShots[row][col] == missChar || outgoingShots[row][col] == hitChar) {
-                row = (int) (Math.random() * 100) % 10;
-                col = (int) (Math.random() * 100) % 10;
-            }
-
-            // Determines if there is a hit chain
-            int direction = BoardFunctions.checkDirection(outgoingShots, row, col, shipChar);
-
-            // Moves firing position based on location of chain
-            if (direction == 0) row = countHitsVertical(row, col, waterChar, missChar);
-            else if (direction == 1) col = countHitsHorizontal(row, col, waterChar, missChar);
-
-            // If everything valid, then solidify
-            if (row >= 0 && row <= 9 && col >= 0 && col <= 9) flag = true;
-        }
-
         // Determines how many bot ships are sunk
         int sunkCounter = 0;
         for (Ship ship : ships) {
             if (ship.isSunk()) sunkCounter++;
         }
 
+        // If board is full, returns null Shot
+        // Tries to continue a hit chain, else picks a random cell
+        if (availableCells.isEmpty()) return new BoardFunctions.Shot(-1, -1, false, sunkCounter);
+        int cell = pickTarget(hitChar);
+        if (cell == -1) cell = huntTarget();
+        availableCells.remove(Integer.valueOf(cell));
+        int row = cell / 10, col = cell % 10;
+
         return new BoardFunctions.Shot(row, col, sunk, sunkCounter);
     }
 
     /**
-     * Counts the string of hits vertically, in both directions.
-     * @param row
-     * @param col
-     * @param waterChar
-     * @param missChar
-     * @return the updated row to continue the chain, or -1 if chain is invalid.
+     * Calculates the longest chain for each available cell.
+     * @param hitChar
+     * @return
      */
-    private static int countHitsVertical(int row, int col, char waterChar, char missChar) {
-
-        // Counts upwards along hit chain until water detected
-        for (int i = 0; i < 5; i++) {
-            if (outgoingShots[row + i][col] == waterChar) return row + i;
-            if (outgoingShots[row + i][col] == missChar) break;
+    private static int pickTarget(char hitChar) {
+        int best = -1, bestScore = 0;
+        for (int cell : availableCells) {
+            int r = cell / 10, c = cell % 10;
+            int vert  = run(r, c, -1, 0, hitChar) + run(r, c, 1, 0, hitChar);
+            int horiz = run(r, c, 0, -1, hitChar) + run(r, c, 0, 1, hitChar);
+            int score = Math.max(vert, horiz);
+            if (score > bestScore) { bestScore = score; best = cell; }
         }
-
-        // Counts downwards along hit chain until water detected
-        for (int i = 0; i < 5; i++) {
-            if (outgoingShots[row - i][col] == waterChar) return row - i;
-            if (outgoingShots[row - i][col] == missChar) return -1;
-        }
-
-        return -1;
+        return best;   // -1 means no hits to follow up -> hunt mode
     }
 
     /**
-     * Counts the string of hits horizontally, in both directions.
+     * Calculates the chain length.
+     * @param r
+     * @param c
+     * @param dr
+     * @param dc
+     * @param hitChar
+     * @return
+     */
+    private static int run(int r, int c, int dr, int dc, char hitChar) {
+        int n = 0;
+        for (int i = 1; i <= 5; i++) {
+            int rr = r + dr * i, cc = c + dc * i;
+            if (rr < 0 || rr > 9 || cc < 0 || cc > 9 || outgoingShots[rr][cc] != hitChar) break;
+            n++;
+        }
+        return n;
+    }
+
+    /**
+     * Finds every other available cell and chooses at random.
+     * @return
+     */
+    private static int huntTarget() {
+        int ship = 5;
+        for (int size : playerShips) {
+            if (size != 0 && size < ship) ship = size;
+        }
+
+        ArrayList<Integer> cells = new ArrayList<>();
+        for (int cell : availableCells) {
+            int row = cell / 10;
+            int col = cell % 10;
+            if ((row + col) % ship == 0) {
+                cells.add(cell);
+            }
+        }
+
+        if (cells.isEmpty()) return availableCells.get(random.nextInt(availableCells.size()));
+        else return cells.get(random.nextInt(cells.size()));
+    }
+
+    /**
+     * Call this after every bot move so that the bot knows the result of its shot.
      * @param row
      * @param col
-     * @param waterChar
-     * @param missChar
-     * @return the updated column to continue the chain, or -1 if chain is invalid.
+     * @param marker Either the hit or miss char.
      */
-    private static int countHitsHorizontal(int row, int col, char waterChar, char missChar) {
+    protected static void reportMarker(int row, int col, char marker) {
+        outgoingShots[row][col] = marker;
+    }
 
-        // Counts right along hit chain until water detected
-        for (int i = 0; i < 5; i++) {
-            if (outgoingShots[row][col + i] == waterChar) return col + i;
-            if (outgoingShots[row][col + i] == missChar) break;
+    /**
+     * Call this after the bot sinks a player ship.
+     * @param cells An ArrayList of ints, each cell is: row * 10 + col.
+     * @param sunkChar
+     */
+    protected static void reportSunk(ArrayList<Integer> cells, char sunkChar) {
+        for (int cell : cells) {
+            int row = cell / 10;
+            int col = cell % 10;
+
+            outgoingShots[row][col] = sunkChar;
         }
 
-        // Counts left along hit chain until water detected
-        for (int i = 0; i < 5; i++) {
-            if (outgoingShots[row][col - i] == waterChar) return col - i;
-            if (outgoingShots[row][col - i] == missChar) return -1;
+        for (int i = 0; i < playerShips.length; i++) {
+            if (playerShips[i] == cells.size()) {
+                playerShips[i] = 0;
+                break;
+            }
         }
-
-        return -1;
     }
 
     /**
@@ -285,8 +327,7 @@ public class BotFunctions {
      * its direction (vert or horiz), its name, and whether it is sunk.
      */
     private static class Ship {
-        private ArrayList<Integer> rows = new ArrayList<>();
-        private ArrayList<Integer> cols = new ArrayList<>();
+        private ArrayList<Integer> cells = new ArrayList<>();
         private int hits;
         private int length;
         private String direction;
@@ -305,8 +346,7 @@ public class BotFunctions {
          * @param col
          */
         public void addCoordinate(int row, int col) {
-            rows.add(row);
-            cols.add(col);
+            cells.add(row * 10 + col);
         }
 
         /**
@@ -327,8 +367,7 @@ public class BotFunctions {
          * @return whether it does.
          */
         public boolean contains(int row, int col) {
-            if (!rows.contains(row)) return false;
-            if (!cols.contains(col)) return false;
+            if (!cells.contains(row * 10 + col)) return false;
             return true;
         }
 

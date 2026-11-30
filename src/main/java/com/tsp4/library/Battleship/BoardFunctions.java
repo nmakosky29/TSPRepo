@@ -150,41 +150,5 @@ public class BoardFunctions {
         BoardFunctions.printBoard(b, b.length, b[0].length);
     }
 
-    /**
-     * Finds the longest string of hits from a given spot.
-     * @param b
-     * @param row
-     * @param col
-     * @param shipChar
-     * @return
-     */
-    protected static int checkDirection(char[][] b, int row, int col, char shipChar) {
-        int vert  = 1 + countDirection(b, row, col, -1,  0, shipChar) + countDirection(b, row, col, 1,  0, shipChar);
-        int horiz = 1 + countDirection(b, row, col,  0, -1, shipChar) + countDirection(b, row, col, 0,  1, shipChar);
-
-        if (vert > horiz) return 0;
-        else if (vert < horiz) return 1;
-        else return 3;
-    }
-
-    /**
-     * Counts the piece string in a given direction.
-     * @param b
-     * @param row
-     * @param col
-     * @param dRow
-     * @param dCol
-     * @param shipChar
-     * @return the length of the string.
-     */
-    private static int countDirection(char[][] b, int row, int col, int dRow, int dCol, char shipChar) {
-        int count = 0;
-        for (int i = 0; i < 10; i++) {
-            int r = row + dRow * i, c = col + dCol * i;
-            if (r < 0 || r >= b.length || c < 0 || c >= b[0].length || b[r][c] != shipChar) break;
-            count++;
-        }
-        return count;
-    }
 
 }
