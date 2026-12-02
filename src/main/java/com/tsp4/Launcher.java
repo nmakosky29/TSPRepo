@@ -105,6 +105,11 @@ public class Launcher {
                                             // Game Over menu. Options for replaying or going back to menu.
                                             System.out.println("--------------------------------------");
                                             System.out.println("Game exited with code " + exitCode);
+
+                                            ObjectNode config = (ObjectNode) mapper.readTree(new File("com.tsp4.library." + gameDir.getName() + ".config.json"));
+                                            if (config.hasNonNull("wins") && config.hasNonNull("losses")) {
+                                                System.out.printf("Wins:\t%d\nLosses:\t%d\n", config.get("wins").asInt(), config.get("losses").asInt());
+                                            }
                                             System.out.println("\n\t1. Replay");
                                             System.out.println("\t2. Exit to menu");
 
