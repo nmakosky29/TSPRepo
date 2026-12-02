@@ -1,0 +1,8 @@
+{
+  "name": "Checkers",
+  "columns": 8,
+  "rows": 8,
+  "emptyChar": "*",
+  "playerChar": "X",
+  "botChar": "O"
+}
