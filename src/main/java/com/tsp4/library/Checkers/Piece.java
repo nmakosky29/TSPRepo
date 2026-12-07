@@ -9,39 +9,35 @@ public class Piece {
     private boolean king = false;
     private int cell;
     String team;
-    private char teamPiece;
+    private char pieceChar;
     private char opponentPiece;
-    private char teamKingPiece;
     private char opponentKingPiece;
     private char emptyChar;
     private ArrayList<Integer> possibleMoves;
 
     /**
-     * Piece initialization.
+     * Piece initialization. Finds moves at initialization as well.
      * @param cell spawn cell
      * @param team "player" or "bot"
-     * @param teamPiece team's piece char
+     * @param piece the char for this piece (player or bot)
      * @param opponentPiece opponent's piece char
-     * @param teamKingPiece team's king piece char
      * @param opponentKingPiece opponent's king piece char
      * @param emptyChar board's empty char
      */
     protected Piece(int cell,
+          char[][] b,
           String team,
-          char teamPiece,
+          char piece,
           char opponentPiece,
-          char teamKingPiece,
           char opponentKingPiece,
           char emptyChar) {
         this.cell = cell;
         this.team = team;
-        this.teamPiece = teamPiece;
+        this.pieceChar = piece;
         this.opponentPiece = opponentPiece;
-        this.teamKingPiece = teamKingPiece;
         this.opponentKingPiece = opponentKingPiece;
         this.emptyChar = emptyChar;
-
-        possibleMoves = new ArrayList<>();
+        possibleMoves = findMoves(b);
     }
 
     /**
@@ -50,9 +46,7 @@ public class Piece {
      * @param b board
      * @return an ArrayList of cells that this piece can move to.
      */
-    private ArrayList<Integer> findMoves(char[][] b) {
-
-        possibleMoves.clear();
+     private ArrayList<Integer> findMoves(char[][] b) {
 
         char[][] bCopy = copyBoard(b);
         ArrayList<Integer> moves = new ArrayList<>();
@@ -306,7 +300,7 @@ public class Piece {
     }
 
     /**
-     * Sets this piece's position. Call every time its position is updated.
+     * Sets this piece's position. Call every time its position is updated after the initialization.
      * Also, automatically updates possible moves from this new position.
      * @param b
      * @param r
@@ -324,6 +318,30 @@ public class Piece {
      */
     protected ArrayList<Integer> moves() {
         return possibleMoves;
+    }
+
+    /**
+     * Returns the piece char for this piece (essentially, the team char).
+     * @return
+     */
+    protected char getPieceChar() {
+        return pieceChar;
+    }
+
+    /**
+     * Sets the piece char after instantiation for turning pieces into kings.
+     * @param piece
+     */
+    protected void setPieceChar(char piece) {
+        if (!king) pieceChar = piece;
+    }
+
+    /**
+     * Returns either "player" or "bot".
+     * @return
+     */
+    protected String getTeam() {
+        return team;
     }
 
 }
