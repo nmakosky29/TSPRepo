@@ -93,6 +93,11 @@ public class Launcher {
                                         while (!doneWithGame) {
 
                                             String mainClass = "com.tsp4.library." + gameDir.getName() + ".Main";
+                                            /* exitCode 1 = player win
+                                             * exitCode 2 = bot win
+                                             * exitCode 0 = draw or nonspecific
+                                             * exitCode -1 = defined error
+                                             */
                                             int exitCode = new ProcessBuilder("java", "-cp", System.getProperty("java.class.path"), mainClass)
                                                     .inheritIO()
                                                     .start()
@@ -106,7 +111,19 @@ public class Launcher {
                                             System.out.println("--------------------------------------");
                                             System.out.println("Game exited with code " + exitCode);
 
-                                            ObjectNode config = (ObjectNode) mapper.readTree(new File("com.tsp4.library." + gameDir.getName() + ".config.json"));
+                                            // Increment wins or losses counter in config.json
+                                            ObjectNode config = (ObjectNode) mapper.readTree(new File(gameDir, "config.json"));
+                                            if (config.hasNonNull("wins") && exitCode == 1) {
+                                                config.put("wins", config.get("wins").asInt() + 1);
+                                                // Write to config.json
+                                                mapper.writerWithDefaultPrettyPrinter().writeValue(new File(gameDir, "config.json"), config);
+
+                                            } else if (config.hasNonNull("losses") && exitCode == 2) {
+                                                config.put("losses", config.get("losses").asInt() + 1); 
+                                                // Write to config.json
+                                                mapper.writerWithDefaultPrettyPrinter().writeValue(new File(gameDir, "config.json"), config);
+                                            }
+
                                             if (config.hasNonNull("wins") && config.hasNonNull("losses")) {
                                                 System.out.printf("Wins:\t%d\nLosses:\t%d\n", config.get("wins").asInt(), config.get("losses").asInt());
                                             }

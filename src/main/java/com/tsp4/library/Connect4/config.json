@@ -5,5 +5,7 @@
     "emptyChar": ".",
     "playerChar": "X",
     "botChar": "O",
-    "botDifficulty": "6"
+    "botDifficulty": "6",
+    "wins": 0,
+    "losses": 0
 }

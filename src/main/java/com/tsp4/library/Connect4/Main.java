@@ -31,8 +31,8 @@ public class Main {
 
         char[][] board = BoardFunctions.initBoard(rows, cols, emptyChar);
 
-        GameLoop.start(board, rows, cols, emptyChar, playerChar, botChar, botDiff);
-
+        int exitStatus = GameLoop.start(board, rows, cols, emptyChar, playerChar, botChar, botDiff);
+        System.exit(exitStatus);
     }
 
 }

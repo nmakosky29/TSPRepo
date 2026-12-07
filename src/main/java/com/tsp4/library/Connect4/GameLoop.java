@@ -4,7 +4,7 @@ import java.util.Scanner;
 
 public class GameLoop {
 
-    protected static void start(
+    protected static int start(
             char[][] board,
             int rows,
             int cols,
@@ -51,7 +51,8 @@ public class GameLoop {
                 BoardFunctions.clearConsole();
                 BoardFunctions.printBoard(board, rows, cols);
                 System.out.println("\nPlayer win");
-                break;
+                scanner.close();
+                return 1;
             }
 
             // bot turn
@@ -61,7 +62,8 @@ public class GameLoop {
                 BoardFunctions.clearConsole();
                 BoardFunctions.printBoard(board, rows, cols);
                 System.out.println("\nBot win");
-                break;
+                scanner.close();
+                return 2;
             }
 
             // checks for draw
@@ -82,5 +84,6 @@ public class GameLoop {
         }
 
         scanner.close();
+        return 0;
     }
 }
