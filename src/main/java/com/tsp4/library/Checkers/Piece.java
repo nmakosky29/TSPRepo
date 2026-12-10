@@ -3,10 +3,11 @@ package com.tsp4.library.Checkers;
 import java.util.ArrayList;
 
 import static com.tsp4.library.Checkers.BoardFunctions.copyBoard;
+import static java.lang.Math.abs;
 
 public class Piece {
 
-    private boolean king = false;
+    private boolean king;
     private int cell;
     String team;
     private char pieceChar;
@@ -27,17 +28,21 @@ public class Piece {
     protected Piece(int cell,
           char[][] b,
           String team,
+          Boolean king,
           char piece,
           char opponentPiece,
           char opponentKingPiece,
           char emptyChar) {
         this.cell = cell;
         this.team = team;
+        this.king = king;
         this.pieceChar = piece;
         this.opponentPiece = opponentPiece;
         this.opponentKingPiece = opponentKingPiece;
         this.emptyChar = emptyChar;
-        possibleMoves = findMoves(b);
+        possibleMoves = new ArrayList<>();
+
+        findMoves(b);
     }
 
     /**
@@ -46,19 +51,16 @@ public class Piece {
      * @param b board
      * @return an ArrayList of cells that this piece can move to.
      */
-     private ArrayList<Integer> findMoves(char[][] b) {
+     private void findMoves(char[][] b) {
 
         char[][] bCopy = copyBoard(b);
-        ArrayList<Integer> moves = new ArrayList<>();
 
         int r = cell / 10;
         int c = cell % 10;
 
-        if (king) return kingCanMove(bCopy, r, c, moves);
-        if (team.equals("player")) return playerCanMove(bCopy, r, c, moves);
-        if (team.equals("bot")) return botCanMove(bCopy, r, c, moves);
-
-        return null;
+        if (king) kingCanMove(bCopy, r, c);
+        else if (team.equals("player")) playerCanMove(bCopy, r, c);
+        else if (team.equals("bot")) botCanMove(bCopy, r, c);
     }
 
     /**
@@ -66,26 +68,23 @@ public class Piece {
      * @param b
      * @param r
      * @param c
-     * @param moves
      * @return
      */
-    private ArrayList<Integer> playerCanMove(char[][] b, int r, int c, ArrayList<Integer> moves) {
-        if ((r-1) < 0) return moves;
+    private void playerCanMove(char[][] b, int r, int c) {
+        if ((r-1) < 0) return;
 
         // Left check
         if ((c-1) >= 0 && b[r-1][c-1] == emptyChar) {
-            moves.add((r-1) * 10 + (c-1));
+            possibleMoves.add((r-1) * 10 + (c-1));
         }
 
         // Right check
         if ((c+1) <= 7 && b[r-1][c+1] == emptyChar) {
-            moves.add((r-1) * 10 + (c+1));
+            possibleMoves.add((r-1) * 10 + (c+1));
         }
 
         // Jump check
-        moves.addAll(playerCanJump(b, r, c, moves));
-
-        return moves;
+        playerCanJump(b, r, c);
     }
 
     /**
@@ -93,33 +92,31 @@ public class Piece {
      * @param b
      * @param r
      * @param c
-     * @param moves
      * @return
      */
-    private ArrayList<Integer> playerCanJump(char[][] b, int r, int c, ArrayList<Integer> moves) {
-        if ((r-2) < 0) return moves;
+    private void playerCanJump(char[][] b, int r, int c) {
+        if ((r-2) < 0) return;
 
         // Left check
         if ((c-2) >= 0 &&
                 b[r-2][c-2] == emptyChar &&
-                b[r-1][c-1] == opponentPiece &&
-                b[r-1][c-1] == opponentPiece &&
-                b[r-1][c-1] != emptyChar) {
-            moves.add((r-2) * 10 + (c-2));
-            moves.addAll(playerCanJump(b, r-2, c-2, moves));
+                b[r-1][c-1] != emptyChar &&
+                (b[r-1][c-1] == opponentPiece ||
+                b[r-1][c-1] == opponentKingPiece)) {
+            possibleMoves.add((r-2) * 10 + (c-2));
+            playerCanJump(b, r-2, c-2);
         }
 
         // Right check
-        if ((c+2) >= 0 &&
+        if ((c+2) <= 7 &&
                 b[r-2][c+2] == emptyChar &&
-                b[r-1][c+1] == opponentPiece &&
-                b[r-1][c+1] == opponentKingPiece &&
-                b[r-1][c+1] != emptyChar) {
-            moves.add((r-2) * 10 + (c+2));
-            moves.addAll(playerCanJump(b, r-2, c+2, moves));
+                b[r-1][c+1] != emptyChar &&
+                (b[r-1][c+1] == opponentPiece ||
+                b[r-1][c+1] == opponentKingPiece)) {
+            possibleMoves.add((r-2) * 10 + (c+2));
+            playerCanJump(b, r-2, c+2);
         }
 
-        return moves;
     }
 
     /**
@@ -127,26 +124,23 @@ public class Piece {
      * @param b
      * @param r
      * @param c
-     * @param moves
      * @return
      */
-    private ArrayList<Integer> botCanMove(char[][] b, int r, int c, ArrayList<Integer> moves) {
-        if ((r+1) > 7) return moves;
+    private void botCanMove(char[][] b, int r, int c) {
+        if ((r+1) > 7) return;
 
         // Left check
         if ((c-1) >= 0 && b[r+1][c-1] == emptyChar) {
-            moves.add((r+1) * 10 + (c-1));
+            possibleMoves.add((r+1) * 10 + (c-1));
         }
 
         // Left check
         if ((c+1) <= 7 && b[r+1][c+1] == emptyChar) {
-            moves.add((r+1) * 10 + (c+1));
+            possibleMoves.add((r+1) * 10 + (c+1));
         }
 
         // Jump check
-        moves.addAll(botCanJump(b, r, c, moves));
-
-        return moves;
+        botCanJump(b, r, c);
     }
 
     /**
@@ -154,33 +148,31 @@ public class Piece {
      * @param b
      * @param r
      * @param c
-     * @param moves
      * @return
      */
-    private ArrayList<Integer> botCanJump(char[][] b, int r, int c, ArrayList<Integer> moves) {
-        if ((r+2) < 0) return moves;
+    private void botCanJump(char[][] b, int r, int c) {
+        if ((r+2) > 7) return;
 
         // Left check
         if ((c-2) >= 0 &&
                 b[r+2][c-2] == emptyChar &&
-                b[r+1][c-1] == opponentPiece &&
-                b[r+1][c-1] == opponentKingPiece &&
-                b[r+1][c-1] != emptyChar) {
-            moves.add((r+2) * 10 + (c-2));
-            moves.addAll(botCanJump(b, r+2, c-2, moves));
+                b[r+1][c-1] != emptyChar &&
+                (b[r+1][c-1] == opponentPiece ||
+                b[r+1][c-1] == opponentKingPiece)) {
+            possibleMoves.add((r+2) * 10 + (c-2));
+            botCanJump(b, r+2, c-2);
         }
 
         // Right check
-        if ((c+2) >= 0 &&
+        if ((c+2) <= 7 &&
                 b[r+2][c+2] == emptyChar &&
-                b[r+1][c+1] == opponentPiece &&
-                b[r+1][c+1] == opponentKingPiece &&
-                b[r+1][c+1] != emptyChar) {
-            moves.add((r+2) * 10 + (c+2));
-            moves.addAll(botCanJump(b, r+2, c+2, moves));
+                b[r+1][c+1] != emptyChar &&
+                (b[r+1][c+1] == opponentPiece ||
+                b[r+1][c+1] == opponentKingPiece)) {
+            possibleMoves.add((r+2) * 10 + (c+2));
+            botCanJump(b, r+2, c+2);
         }
 
-        return moves;
     }
 
     /**
@@ -188,35 +180,32 @@ public class Piece {
      * @param b
      * @param r
      * @param c
-     * @param moves
      * @return
      */
-    private ArrayList<Integer> kingCanMove(char[][] b, int r, int c, ArrayList<Integer> moves) {
+    private void kingCanMove(char[][] b, int r, int c) {
 
         // Bottom-left check
-        if ((c-1) >= 0 && b[r+1][c-1] == emptyChar) {
-            moves.add((r+1) * 10 + (c-1));
+        if ((c-1) >= 0 && (r+1) <= 7 && b[r+1][c-1] == emptyChar) {
+            possibleMoves.add((r+1) * 10 + (c-1));
         }
 
         // Upper-left check
-        if ((c-1) >= 0 && b[r-1][c-1] == emptyChar) {
-            moves.add((r-1) * 10 + (c-1));
+        if ((c-1) >= 0 && (r-1) >= 0 && b[r-1][c-1] == emptyChar) {
+            possibleMoves.add((r-1) * 10 + (c-1));
         }
 
         // Bottom-right check
-        if ((c+1) <= 7 && b[r+1][c+1] == emptyChar) {
-            moves.add((r+1) * 10 + (c+1));
+        if ((c+1) <= 7 && (r+1) <= 7 && b[r+1][c+1] == emptyChar) {
+            possibleMoves.add((r+1) * 10 + (c+1));
         }
 
         // Upper-right check
-        if ((c+1) <= 7 && b[r-1][c+1] == emptyChar) {
-            moves.add((r+1) * 10 + (c+1));
+        if ((c+1) <= 7 && (r-1) >= 0 && b[r-1][c+1] == emptyChar) {
+            possibleMoves.add((r-1) * 10 + (c+1));
         }
 
         // Jump check
-        moves.addAll(kingCanJump(b, r, c, moves));
-
-        return moves;
+        kingCanJump(b, r, c);
     }
 
     /**
@@ -224,56 +213,100 @@ public class Piece {
      * @param b
      * @param r
      * @param c
-     * @param moves
      * @return
      */
-    private ArrayList<Integer> kingCanJump(char[][] b, int r, int c, ArrayList<Integer> moves) {
+    private void kingCanJump(char[][] b, int r, int c) {
 
         // Bottom-left check
         if ((c-2) >= 0 &&
                 (r+2) <= 7 &&
                 b[r+2][c-2] == emptyChar &&
-                b[r+1][c-1] == opponentPiece &&
-                b[r+1][c-1] == opponentKingPiece &&
-                b[r+1][c-1] != emptyChar) {
-            moves.add((r+2) * 10 + (c-2));
-            moves.addAll(kingCanJump(b, r+2, c-2, moves));
+                b[r+1][c-1] != emptyChar &&
+                !possibleMoves.contains((r+2) * 10 + (c-2)) &&
+                (b[r+1][c-1] == opponentPiece ||
+                b[r+1][c-1] == opponentKingPiece)) {
+            possibleMoves.add((r+2) * 10 + (c-2));
+            kingCanJump(b, r+2, c-2);
         }
 
         // Upper-left check
         if ((c-2) >= 0 &&
                 (r-2) >= 0 &&
                 b[r-2][c-2] == emptyChar &&
-                b[r-1][c-1] == opponentPiece &&
-                b[r-1][c-1] == opponentKingPiece &&
-                b[r-1][c-1] != emptyChar) {
-            moves.add((r-2) * 10 + (c-2));
-            moves.addAll(kingCanJump(b, r-2, c-2, moves));
+                b[r-1][c-1] != emptyChar &&
+                !possibleMoves.contains((r-2) * 10 + (c-2)) &&
+                (b[r-1][c-1] == opponentPiece ||
+                b[r-1][c-1] == opponentKingPiece)) {
+            possibleMoves.add((r-2) * 10 + (c-2));
+            kingCanJump(b, r-2, c-2);
         }
 
         // Bottom-right check
-        if ((c+2) >= 0 &&
+        if ((c+2) <= 7 &&
                 (r+2) <= 7 &&
                 b[r+2][c+2] == emptyChar &&
-                b[r+1][c+1] == opponentPiece &&
-                b[r+1][c+1] == opponentKingPiece &&
-                b[r+1][c+1] != emptyChar) {
-            moves.add((r+2) * 10 + (c+2));
-            moves.addAll(kingCanJump(b, r+2, c+2, moves));
+                b[r+1][c+1] != emptyChar &&
+                !possibleMoves.contains((r+2) * 10 + (c+2)) &&
+                (b[r+1][c+1] == opponentPiece ||
+                b[r+1][c+1] == opponentKingPiece)) {
+            possibleMoves.add((r+2) * 10 + (c+2));
+            kingCanJump(b, r+2, c+2);
         }
 
         // Upper-right check
-        if ((c+2) >= 0 &&
+        if ((c+2) <= 7 &&
                 (r-2) >= 0 &&
                 b[r-2][c+2] == emptyChar &&
-                b[r-1][c+1] == opponentPiece &&
-                b[r-1][c+1] == opponentKingPiece &&
-                b[r-1][c+1] != emptyChar) {
-            moves.add((r-2) * 10 + (c+2));
-            moves.addAll(kingCanJump(b, r-2, c+2, moves));
+                b[r-1][c+1] != emptyChar &&
+                !possibleMoves.contains((r-2) * 10 + (c+2)) &&
+                (b[r-1][c+1] == opponentPiece ||
+                b[r-1][c+1] == opponentKingPiece)) {
+            possibleMoves.add((r-2) * 10 + (c+2));
+            kingCanJump(b, r-2, c+2);
         }
 
-        return moves;
+    }
+
+    protected ArrayList<ArrayList<Integer>> findJumpSequences() {
+        ArrayList<ArrayList<Integer>> sequences = new ArrayList<>();
+        if (possibleMoves.isEmpty()) return sequences;
+        if (possibleMoves.size() == 1) {
+            ArrayList<Integer> sequence = new ArrayList<>();
+            sequence.add(possibleMoves.getFirst());
+            sequences.add(sequence);
+            return sequences;
+        }
+
+        int i = 0;
+        while (i < possibleMoves.size()) {
+            ArrayList<Integer> sequence = new ArrayList<>();
+            sequence.add(possibleMoves.get(i));
+
+            int k = i + 1;
+            int j = i;
+            while (k < possibleMoves.size()) {
+
+                int r = possibleMoves.get(j) / 10;
+                int c = possibleMoves.get(j) % 10;
+                int r1 = possibleMoves.get(k) / 10;
+                int c1 = possibleMoves.get(k) % 10;
+
+                int pr = cell / 10;
+                int pc = cell % 10;
+
+                if (abs(r - pr) % 2 == 0 && abs(r - r1) == 2 && abs(c - c1) == 2) {
+                    sequence.add(possibleMoves.get(k));
+                    k++;
+                    j++;
+                    continue;
+                }
+                break;
+            }
+            i = k;
+            sequences.add(sequence);
+        }
+
+        return sequences;
     }
 
     /**
@@ -308,7 +341,7 @@ public class Piece {
      */
     protected void setPos(char[][] b, int r, int c) {
         cell = r * 10 + c;
-        possibleMoves = findMoves(b);
+        findMoves(b);
     }
 
     /**

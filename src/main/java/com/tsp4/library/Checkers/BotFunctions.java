@@ -11,9 +11,9 @@ import static java.lang.Math.abs;
 public class BotFunctions {
 
     // Immutable objects that store data (think returning multiple values from a method)
-    private record SimResult(char[][] board, int jumps) {}
-    private record WinCheck(char team, Piece piece, int move) {}
-    private record Selection(Piece piece, int move) {}
+    private record SimResult(char[][] board, int moves) {}
+    private record WinCheck(char team, Piece piece, ArrayList<Integer> moveSet) {}
+    private record Selection(Piece piece, ArrayList<Integer> moveSet) {}
 
     private static final Random random = new Random();
 
@@ -24,6 +24,10 @@ public class BotFunctions {
      */
     private static double sigmoid(double x) {
         return 1 / (1 + Math.exp(-x));
+    }
+
+    private static boolean isJump(Piece piece, ArrayList<Integer> seq) {
+        return abs(seq.getFirst() / 10 - piece.pos() / 10) == 2;
     }
 
     /**
@@ -42,15 +46,23 @@ public class BotFunctions {
                                     char botChar, char botKingChar, char emptyChar) {
         Selection select = aiSelect(b, maxDepth, emptyChar, playerChar, playerKingChar, botChar, botKingChar);
 
-        if (select.piece() == null) return false;
+        if (select == null || select.piece() == null) return false;
 
-        int r = select.move() / 10;
-        int c = select.move() % 10;
+        int r = select.moveSet().getLast() / 10;
+        int c = select.moveSet().getLast() % 10;
         int pr = select.piece().pos() / 10;
         int pc = select.piece().pos() % 10;
 
         b[r][c] = select.piece().getPieceChar();
+
+        if (select.piece().team.equals("bot") && r == 7) {
+            b[r][c] = botKingChar;
+        } else if (select.piece().team.equals("player") && r == 0) {
+            b[r][c] = playerKingChar;
+        }
+
         b[pr][pc] = emptyChar;
+        BoardFunctions.clearJumpedPieces(select.piece(), select.moveSet(), b, emptyChar);
 
         return true;
     }
@@ -68,20 +80,19 @@ public class BotFunctions {
                                 char playerKingChar, char botChar, char botKingChar) {
 
         // Creates the root node, which represents the next immediate cell
-        AIPlayNode baseNode = new AIPlayNode(maxDepth, null,-1, b, botChar,
+        AIPlayNode baseNode = new AIPlayNode(maxDepth, null,null, null, -1, b, botChar,
                 botKingChar, playerChar, playerKingChar, emptyChar, "bot", "player", 0);
 
         // Records the team with the best cell and that cell's cell
         WinCheck win = baseNode.checkForPossibleWin();
 
+        if (baseNode.futureNodes.isEmpty()) return null;
+
         // Clear path to victory
-        if (win.team() == botChar) return new Selection(win.piece(), win.move());
+        if (win.team() == botChar) return new Selection(win.piece(), win.moveSet());
 
         // No obvious winning moves
         if (!baseNode.possibleTeamMoves.isEmpty()) {
-
-            // Selects a random cell from possiblePlays
-            int selection = baseNode.possibleTeamMoves.get(random.nextInt(baseNode.possibleTeamMoves.size()));
 
             // Creates a list to store move candidates and shuffles them so the bot chooses a random column, rather
             // than the first column every time. Then it chooses the candidate with the lowest player score (best
@@ -90,45 +101,40 @@ public class BotFunctions {
             Collections.shuffle(candidates, random);
             AIPlayNode lowest = candidates.stream()
                     .min(Comparator.comparingDouble(n -> n.score))
-                    .orElse(null);
+                    .get();
+            return new Selection(lowest.piece, lowest.moveSequence);
 
-            // if the best possible move exists, that is the bot's selection
-            if (lowest != null) selection = lowest.cell;
-
-            Piece piece = null;
-            for (Piece piece1 : baseNode.teamPieces) {
-                if (piece.moves().contains(selection)) piece = piece1;
-            }
-
-            // Otherwise, return the random move
-            return new Selection(piece, selection);
         }
 
         return null;
     }
 
-    private static SimResult simulatePlay(char[][] b, Piece piece, int move, char team) {
+    private static SimResult simulatePlay(char[][] b, Piece piece, ArrayList<Integer> set,
+                                          char team, char teamKing, String teamS, char emptyChar) {
         char [][] newBoard = BoardFunctions.copyBoard(b);
 
-        int r = move / 10;
-        int c = move % 10;
+        int r = set.getLast() / 10;
+        int c = set.getLast() % 10;
 
-        newBoard[r][c] = team;
-        piece.setPos(newBoard, r, c);
+        if (r >= 0 && r <= 7 && c >= 0 && c <= 7) {
+            newBoard[r][c] = team;
+        } else {
+            return null;
+        }
 
-        int jumps = 0;
+        if (teamS.equals("bot") && r == 7) {
+            newBoard[r][c] = teamKing;
+        } else if (teamS.equals("player") && r == 0) {
+            newBoard[r][c] = teamKing;
+        }
+
         int pr = piece.pos() / 10;
         int pc = piece.pos() % 10;
 
-        if (abs(pc - c) == 2) {
-            jumps = 1;
-        } else if (abs(pc - c) == 4 || pc == c && abs(pr - r) == 2) {
-            jumps = 2;
-        } else if (abs(pc - c) == 6 || abs(pc - c) == 2 && abs(pr - r) == 6) {
-            jumps = 3;
-        }
+        newBoard[pr][pc] = emptyChar;
+        BoardFunctions.clearJumpedPieces(piece, set, newBoard, emptyChar);
 
-        return new SimResult(newBoard, jumps);
+        return new SimResult(newBoard, set.size());
     }
 
     /**
@@ -136,6 +142,8 @@ public class BotFunctions {
      */
     private static class AIPlayNode {
         int maxDepth;
+        Piece piece;
+        ArrayList<Integer> moveSequence;
         AIPlayNode previousNode;
         ArrayList<AIPlayNode> futureNodes = new ArrayList<>();
         int cell;
@@ -148,10 +156,13 @@ public class BotFunctions {
         String teamString;
         String enemyString;
         double score;
-        ArrayList<Piece> teamPieces = new ArrayList<>();
-        ArrayList<Integer> possibleTeamMoves;
+        ArrayList<Piece> teamPieces;
+        ArrayList<ArrayList<Integer>> possibleTeamMoves;
+        ArrayList<ArrayList<Integer>> sequences;
 
         AIPlayNode(int maxDepth,
+                   Piece piece,
+                   ArrayList<Integer> moveSequence,
                    AIPlayNode previousNode,
                    int cell,
                    char[][] b,
@@ -164,6 +175,8 @@ public class BotFunctions {
                    String enemyString,
                    double score) {
             this.maxDepth = maxDepth;
+            this.piece = piece;
+            this.moveSequence = moveSequence;
             this.previousNode = previousNode;
             this.cell = cell;
             this.b = b;
@@ -176,23 +189,30 @@ public class BotFunctions {
             this.enemyString = enemyString;
             this.score = score;
             possibleTeamMoves = new ArrayList<>();
+            teamPieces = new ArrayList<>();
+            sequences = new ArrayList<>();
 
             // Finds all team teamPieces
             for (int i = 0; i < b.length; i++) {
                 for (int j = 0; j < b[i].length; j++) {
                     if (b[i][j] == team) {
-                        teamPieces.add(new Piece((i * 10 + j), b, teamString, team, enemy, enemyKing, emptyChar));
+                        teamPieces.add(new Piece((i * 10 + j), b, teamString, false, team, enemy, enemyKing, emptyChar));
                     }
                     if (b[i][j] == teamKing) {
-                        teamPieces.add(new Piece((i * 10 + j), b, teamString, teamKing, enemy, enemyKing, emptyChar));
+                        teamPieces.add(new Piece((i * 10 + j), b, teamString, true, teamKing, enemy, enemyKing, emptyChar));
                     }
                 }
             }
 
             // Finds all possible team moves
-            for (Piece piece : teamPieces) {
-                possibleTeamMoves.addAll(piece.moves());
+            for (Piece man : teamPieces) {
+                possibleTeamMoves.add(man.moves());
             }
+
+            for (Piece man : teamPieces) {
+                sequences.addAll(man.findJumpSequences());
+            }
+
         }
 
         /**
@@ -200,71 +220,54 @@ public class BotFunctions {
          * @return WinCheck
          */
         protected WinCheck checkForPossibleWin() {
-            double totalJumpScore = 0;
-            double jumpWeight = 0.1;
-            double totalEnemyNextNodeScore = 0;
-            double enemyScoreWeight = 0.001;
-            ArrayList<Integer> losingMoves = new ArrayList<>();
-            ArrayList<Integer> possibleEnemyMoves = new ArrayList<>();
-            ArrayList<Piece> enemyPieces = new ArrayList<>();
 
-            // Finds all enemy pieces
-            for (int i = 0; i < b.length; i++) {
-                for (int j = 0; j < b[i].length; j++) {
-                    if (b[i][j] == enemy) {
-                        enemyPieces.add(new Piece((i * 10 + j), b, enemyString, team, enemy, enemyKing, emptyChar));
-                    }
-                    if (b[i][j] == enemyKing) {
-                        enemyPieces.add(new Piece((i * 10 + j), b, enemyString, teamKing, enemy, enemyKing, emptyChar));
-                    }
+            // This is final node, score it based on # team men - # enemy men
+            if (maxDepth < 0) {
+                score = BoardFunctions.material(b, team, teamKing)
+                        - BoardFunctions.material(b, enemy, enemyKing);
+                return new WinCheck(emptyChar, null, null);
+            }
+
+            // Determines if there is a jump to be made anywhere
+            boolean mustJump = false;
+            for (Piece piece : teamPieces) {
+                for (ArrayList<Integer> set : piece.findJumpSequences()) {
+                    if (isJump(piece, set)) mustJump = true;
                 }
             }
 
-            for (Piece piece : enemyPieces) {
-                possibleEnemyMoves.addAll(piece.moves());
-            }
+            // Simulates a play on the jumping sequence, skip otherwise
+            double best = -Double.MAX_VALUE;
+            for (Piece piece : teamPieces) {
+                for (ArrayList<Integer> set : piece.findJumpSequences()) {
 
-            if (maxDepth >= 0) {
+                    if (mustJump && !isJump(piece, set)) continue;   // Allows a sim if this sequence jumps
 
-                // Simulates the next plays, up to the maxDepth
-                for (int move : possibleTeamMoves) {
-                    Piece piece = null;
+                    SimResult sim = simulatePlay(b, piece, set, team, teamKing, teamString, emptyChar);
+                    if (sim == null) continue;
 
-                    for (Piece piece1 : teamPieces) {
-                        if (piece1.moves().contains(move)) piece = piece1;
-                    }
-
-                    SimResult sim = simulatePlay(b, piece, move, team);
-
-                    // Wins right now
-                    if (enemyPieces.isEmpty()) {
-                        return new WinCheck(team, piece, move);
-                    }
-
-                    if (possibleEnemyMoves.isEmpty()) {
-                        return new WinCheck(team, piece, move);
-                    }
-
-                    // Simulates next best move
-                    AIPlayNode child = new AIPlayNode(maxDepth - 1, previousNode, cell, sim.board(),
-                                                        enemy, enemyKing, team, teamKing, emptyChar, enemyString,
-                                                        teamString, sim.jumps());
+                    AIPlayNode child = new AIPlayNode(maxDepth - 1, piece, set, this,
+                            set.getLast(), sim.board(),
+                            enemy, enemyKing, team, teamKing, emptyChar, enemyString,
+                            teamString, 0);
                     futureNodes.add(child);
-                    WinCheck result = child.checkForPossibleWin();
-                    totalEnemyNextNodeScore = child.score;
 
-                    if (result.team() == team) return new WinCheck(team, piece, move);
-                    if (result.team() == enemy) losingMoves.add(move);
+                    child.checkForPossibleWin();
+                    best = Math.max(best, -child.score);
                 }
             }
 
-            // Ensures it selects no losing plays
-            possibleTeamMoves.removeAll(losingMoves);
-            score = sigmoid(totalJumpScore * jumpWeight
-                    - totalEnemyNextNodeScore * enemyScoreWeight);
+            // Finalizes this node's score
+            if (futureNodes.isEmpty()) {
+                score = -1000;      // Signifies a loss
+            } else {
+                score = best;
+            }
 
-            if (!teamPieces.isEmpty()) return new WinCheck(emptyChar, null, -1);
-            return new WinCheck(enemy, null, -2);
+            return new WinCheck(emptyChar, null, null);
         }
     }
 }
+
+
+
