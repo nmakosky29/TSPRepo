@@ -321,6 +321,10 @@ public class Piece {
         if (!jumpedFurther && !path.isEmpty()) jumpPaths.add(path);
     }
 
+    /**
+     * Finds the jump sequences for this piece.
+     * @return
+     */
     protected ArrayList<ArrayList<Integer>> findJumpSequences() {
         ArrayList<ArrayList<Integer>> sequences = new ArrayList<>();
         int pr = cell / 10;

@@ -109,28 +109,45 @@ public class BotFunctions {
         return null;
     }
 
+    /**
+     * Makes a copy of the given board and simulates the given team's next move on it.
+     * @param b
+     * @param piece
+     * @param set
+     * @param team
+     * @param teamKing
+     * @param teamS
+     * @param emptyChar
+     * @return the result of the move.
+     */
     private static SimResult simulatePlay(char[][] b, Piece piece, ArrayList<Integer> set,
                                           char team, char teamKing, String teamS, char emptyChar) {
+        // Copy of given board
         char [][] newBoard = BoardFunctions.copyBoard(b);
 
+        // The final cell in the sequence
         int r = set.getLast() / 10;
         int c = set.getLast() % 10;
 
+        // If the cell is valid, place the piece
         if (r >= 0 && r <= 7 && c >= 0 && c <= 7) {
             newBoard[r][c] = team;
         } else {
             return null;
         }
 
+        // Determines if the piece needs to be crowned
         if (teamS.equals("bot") && r == 7) {
             newBoard[r][c] = teamKing;
         } else if (teamS.equals("player") && r == 0) {
             newBoard[r][c] = teamKing;
         }
 
+        // Gets the origin cell
         int pr = piece.pos() / 10;
         int pc = piece.pos() % 10;
 
+        // Clears origin cell and jumped pieces
         newBoard[pr][pc] = emptyChar;
         BoardFunctions.clearJumpedPieces(piece, set, newBoard, emptyChar);
 
@@ -209,6 +226,7 @@ public class BotFunctions {
                 possibleTeamMoves.add(man.moves());
             }
 
+            // Finds all jump sequences for each piece for the given team
             for (Piece man : teamPieces) {
                 sequences.addAll(man.findJumpSequences());
             }

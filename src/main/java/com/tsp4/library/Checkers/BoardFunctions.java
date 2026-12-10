@@ -7,7 +7,7 @@ import static java.lang.Math.abs;
 public class BoardFunctions {
 
     /**
-     * Copies the board for bot manipulation
+     * Copies the board for bot manipulation.
      * @param b
      * @return copied board.
      */
@@ -17,6 +17,13 @@ public class BoardFunctions {
         return copy;
     }
 
+    /**
+     * Clears the jumped pieces for the given move sequence.
+     * @param piece
+     * @param set
+     * @param b
+     * @param emptyChar
+     */
     protected static void clearJumpedPieces(Piece piece, ArrayList<Integer> set,
                                                char[][] b, char emptyChar) {
         if (set.isEmpty()) return;
@@ -60,6 +67,13 @@ public class BoardFunctions {
         }
     }
 
+    /**
+     * Counts the number of pieces left on the board for a team.
+     * @param b
+     * @param man
+     * @param king
+     * @return
+     */
     protected static int material(char[][] b, char man, char king) {
         int n = 0;
         for (char[] row : b) for (char ch : row) {
