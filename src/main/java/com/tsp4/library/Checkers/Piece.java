@@ -15,6 +15,7 @@ public class Piece {
     private char opponentKingPiece;
     private char emptyChar;
     private ArrayList<Integer> possibleMoves;
+    private ArrayList<ArrayList<Integer>> jumpPaths = new ArrayList<>();
 
     /**
      * Piece initialization. Finds moves at initialization as well.
@@ -84,7 +85,7 @@ public class Piece {
         }
 
         // Jump check
-        playerCanJump(b, r, c);
+        playerCanJump(b, r, c, new ArrayList<>());
     }
 
     /**
@@ -94,29 +95,42 @@ public class Piece {
      * @param c
      * @return
      */
-    private void playerCanJump(char[][] b, int r, int c) {
-        if ((r-2) < 0) return;
+    private void playerCanJump(char[][] b, int r, int c, ArrayList<Integer> path) {
+        boolean jumpedFurther = false;
 
-        // Left check
-        if ((c-2) >= 0 &&
-                b[r-2][c-2] == emptyChar &&
-                b[r-1][c-1] != emptyChar &&
-                (b[r-1][c-1] == opponentPiece ||
-                b[r-1][c-1] == opponentKingPiece)) {
-            possibleMoves.add((r-2) * 10 + (c-2));
-            playerCanJump(b, r-2, c-2);
+        if ((r-2) >= 0) {
+
+            // Left check
+            if ((c-2) >= 0 &&
+                    b[r-2][c-2] == emptyChar &&
+                    b[r-1][c-1] != emptyChar &&
+                    (b[r-1][c-1] == opponentPiece ||
+                    b[r-1][c-1] == opponentKingPiece)) {
+                int land = (r-2) * 10 + (c-2);
+                possibleMoves.add(land);
+                ArrayList<Integer> next = new ArrayList<>(path);
+                next.add(land);
+                playerCanJump(b, r-2, c-2, next);
+                jumpedFurther = true;
+            }
+
+            // Right check
+            if ((c+2) <= 7 &&
+                    b[r-2][c+2] == emptyChar &&
+                    b[r-1][c+1] != emptyChar &&
+                    (b[r-1][c+1] == opponentPiece ||
+                    b[r-1][c+1] == opponentKingPiece)) {
+                int land = (r-2) * 10 + (c+2);
+                possibleMoves.add(land);
+                ArrayList<Integer> next = new ArrayList<>(path);
+                next.add(land);
+                playerCanJump(b, r-2, c+2, next);
+                jumpedFurther = true;
+            }
         }
 
-        // Right check
-        if ((c+2) <= 7 &&
-                b[r-2][c+2] == emptyChar &&
-                b[r-1][c+1] != emptyChar &&
-                (b[r-1][c+1] == opponentPiece ||
-                b[r-1][c+1] == opponentKingPiece)) {
-            possibleMoves.add((r-2) * 10 + (c+2));
-            playerCanJump(b, r-2, c+2);
-        }
-
+        // No further jump from here, so this path is a complete sequence
+        if (!jumpedFurther && !path.isEmpty()) jumpPaths.add(path);
     }
 
     /**
@@ -140,7 +154,7 @@ public class Piece {
         }
 
         // Jump check
-        botCanJump(b, r, c);
+        botCanJump(b, r, c, new ArrayList<>());
     }
 
     /**
@@ -150,29 +164,42 @@ public class Piece {
      * @param c
      * @return
      */
-    private void botCanJump(char[][] b, int r, int c) {
-        if ((r+2) > 7) return;
+    private void botCanJump(char[][] b, int r, int c, ArrayList<Integer> path) {
+        boolean jumpedFurther = false;
 
-        // Left check
-        if ((c-2) >= 0 &&
-                b[r+2][c-2] == emptyChar &&
-                b[r+1][c-1] != emptyChar &&
-                (b[r+1][c-1] == opponentPiece ||
-                b[r+1][c-1] == opponentKingPiece)) {
-            possibleMoves.add((r+2) * 10 + (c-2));
-            botCanJump(b, r+2, c-2);
+        if ((r+2) <= 7) {
+
+            // Left check
+            if ((c - 2) >= 0 &&
+                    b[r + 2][c - 2] == emptyChar &&
+                    b[r + 1][c - 1] != emptyChar &&
+                    (b[r + 1][c - 1] == opponentPiece ||
+                            b[r + 1][c - 1] == opponentKingPiece)) {
+                int land = (r + 2) * 10 + (c - 2);
+                possibleMoves.add(land);
+                ArrayList<Integer> next = new ArrayList<>(path);
+                next.add(land);
+                botCanJump(b, r + 2, c - 2, next);
+                jumpedFurther = true;
+            }
+
+            // Right check
+            if ((c + 2) <= 7 &&
+                    b[r + 2][c + 2] == emptyChar &&
+                    b[r + 1][c + 1] != emptyChar &&
+                    (b[r + 1][c + 1] == opponentPiece ||
+                            b[r + 1][c + 1] == opponentKingPiece)) {
+                int land = (r + 2) * 10 + (c + 2);
+                possibleMoves.add(land);
+                ArrayList<Integer> next = new ArrayList<>(path);
+                next.add(land);
+                botCanJump(b, r + 2, c + 2, next);
+                jumpedFurther = true;
+            }
         }
 
-        // Right check
-        if ((c+2) <= 7 &&
-                b[r+2][c+2] == emptyChar &&
-                b[r+1][c+1] != emptyChar &&
-                (b[r+1][c+1] == opponentPiece ||
-                b[r+1][c+1] == opponentKingPiece)) {
-            possibleMoves.add((r+2) * 10 + (c+2));
-            botCanJump(b, r+2, c+2);
-        }
-
+        // No further jump from here, so this path is a complete sequence
+        if (!jumpedFurther && !path.isEmpty()) jumpPaths.add(path);
     }
 
     /**
@@ -205,7 +232,7 @@ public class Piece {
         }
 
         // Jump check
-        kingCanJump(b, r, c);
+        kingCanJump(b, r, c, new ArrayList<>(), new ArrayList<>());
     }
 
     /**
@@ -215,18 +242,25 @@ public class Piece {
      * @param c
      * @return
      */
-    private void kingCanJump(char[][] b, int r, int c) {
+    private void kingCanJump(char[][] b, int r, int c, ArrayList<Integer> path, ArrayList<Integer> captured) {
+        boolean jumpedFurther = false;
 
         // Bottom-left check
         if ((c-2) >= 0 &&
                 (r+2) <= 7 &&
                 b[r+2][c-2] == emptyChar &&
                 b[r+1][c-1] != emptyChar &&
-                !possibleMoves.contains((r+2) * 10 + (c-2)) &&
+                !captured.contains((r+1) * 10 + (c-1)) &&
                 (b[r+1][c-1] == opponentPiece ||
                 b[r+1][c-1] == opponentKingPiece)) {
-            possibleMoves.add((r+2) * 10 + (c-2));
-            kingCanJump(b, r+2, c-2);
+            int land = (r+2) * 10 + (c-2);
+            possibleMoves.add(land);
+            ArrayList<Integer> next = new ArrayList<>(path);
+            next.add(land);
+            ArrayList<Integer> nextCaptured = new ArrayList<>(captured);
+            nextCaptured.add((r+1) * 10 + (c-1));
+            kingCanJump(b, r+2, c-2, next, nextCaptured);
+            jumpedFurther = true;
         }
 
         // Upper-left check
@@ -234,11 +268,17 @@ public class Piece {
                 (r-2) >= 0 &&
                 b[r-2][c-2] == emptyChar &&
                 b[r-1][c-1] != emptyChar &&
-                !possibleMoves.contains((r-2) * 10 + (c-2)) &&
+                !captured.contains((r-1) * 10 + (c-1)) &&
                 (b[r-1][c-1] == opponentPiece ||
                 b[r-1][c-1] == opponentKingPiece)) {
-            possibleMoves.add((r-2) * 10 + (c-2));
-            kingCanJump(b, r-2, c-2);
+            int land = (r-2) * 10 + (c-2);
+            possibleMoves.add(land);
+            ArrayList<Integer> next = new ArrayList<>(path);
+            next.add(land);
+            ArrayList<Integer> nextCaptured = new ArrayList<>(captured);
+            nextCaptured.add((r-1) * 10 + (c-1));
+            kingCanJump(b, r-2, c-2, next, nextCaptured);
+            jumpedFurther = true;
         }
 
         // Bottom-right check
@@ -246,11 +286,17 @@ public class Piece {
                 (r+2) <= 7 &&
                 b[r+2][c+2] == emptyChar &&
                 b[r+1][c+1] != emptyChar &&
-                !possibleMoves.contains((r+2) * 10 + (c+2)) &&
+                !captured.contains((r+1) * 10 + (c+1)) &&
                 (b[r+1][c+1] == opponentPiece ||
                 b[r+1][c+1] == opponentKingPiece)) {
-            possibleMoves.add((r+2) * 10 + (c+2));
-            kingCanJump(b, r+2, c+2);
+            int land = (r+2) * 10 + (c+2);
+            possibleMoves.add(land);
+            ArrayList<Integer> next = new ArrayList<>(path);
+            next.add(land);
+            ArrayList<Integer> nextCaptured = new ArrayList<>(captured);
+            nextCaptured.add((r+1) * 10 + (c+1));
+            kingCanJump(b, r+2, c+2, next, nextCaptured);
+            jumpedFurther = true;
         }
 
         // Upper-right check
@@ -258,53 +304,38 @@ public class Piece {
                 (r-2) >= 0 &&
                 b[r-2][c+2] == emptyChar &&
                 b[r-1][c+1] != emptyChar &&
-                !possibleMoves.contains((r-2) * 10 + (c+2)) &&
+                !captured.contains((r-1) * 10 + (c+1)) &&
                 (b[r-1][c+1] == opponentPiece ||
                 b[r-1][c+1] == opponentKingPiece)) {
-            possibleMoves.add((r-2) * 10 + (c+2));
-            kingCanJump(b, r-2, c+2);
+            int land = (r-2) * 10 + (c+2);
+            possibleMoves.add(land);
+            ArrayList<Integer> next = new ArrayList<>(path);
+            next.add(land);
+            ArrayList<Integer> nextCaptured = new ArrayList<>(captured);
+            nextCaptured.add((r-1) * 10 + (c+1));
+            kingCanJump(b, r-2, c+2, next, nextCaptured);
+            jumpedFurther = true;
         }
 
+        // No further jump from here, so this path is a complete sequence
+        if (!jumpedFurther && !path.isEmpty()) jumpPaths.add(path);
     }
 
     protected ArrayList<ArrayList<Integer>> findJumpSequences() {
         ArrayList<ArrayList<Integer>> sequences = new ArrayList<>();
-        if (possibleMoves.isEmpty()) return sequences;
-        if (possibleMoves.size() == 1) {
-            ArrayList<Integer> sequence = new ArrayList<>();
-            sequence.add(possibleMoves.getFirst());
-            sequences.add(sequence);
-            return sequences;
-        }
+        int pr = cell / 10;
 
-        int i = 0;
-        while (i < possibleMoves.size()) {
-            ArrayList<Integer> sequence = new ArrayList<>();
-            sequence.add(possibleMoves.get(i));
-
-            int k = i + 1;
-            int j = i;
-            while (k < possibleMoves.size()) {
-
-                int r = possibleMoves.get(j) / 10;
-                int c = possibleMoves.get(j) % 10;
-                int r1 = possibleMoves.get(k) / 10;
-                int c1 = possibleMoves.get(k) % 10;
-
-                int pr = cell / 10;
-                int pc = cell % 10;
-
-                if (abs(r - pr) % 2 == 0 && abs(r - r1) == 2 && abs(c - c1) == 2) {
-                    sequence.add(possibleMoves.get(k));
-                    k++;
-                    j++;
-                    continue;
-                }
-                break;
+        // Simple moves: one row from the piece, each on its own
+        for (int m : possibleMoves) {
+            if (abs(m / 10 - pr) == 1) {
+                ArrayList<Integer> single = new ArrayList<>();
+                single.add(m);
+                sequences.add(single);
             }
-            i = k;
-            sequences.add(sequence);
         }
+
+        // Jumps: every complete path, exactly as found
+        for (ArrayList<Integer> p : jumpPaths) sequences.add(new ArrayList<>(p));
 
         return sequences;
     }
