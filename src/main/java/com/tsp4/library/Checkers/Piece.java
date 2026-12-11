@@ -375,7 +375,12 @@ public class Piece {
      * @param c
      */
     protected void setPos(char[][] b, int r, int c) {
+
         cell = r * 10 + c;
+
+        possibleMoves.clear();
+        jumpPaths.clear();
+
         findMoves(b);
     }
 
@@ -401,7 +406,7 @@ public class Piece {
      * @param piece
      */
     protected void setPieceChar(char piece) {
-        if (!king) pieceChar = piece;
+        pieceChar = piece;
     }
 
     /**
