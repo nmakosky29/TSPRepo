@@ -2,51 +2,88 @@ package com.tsp4;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
+import org.jline.terminal.Terminal;
+import org.jline.terminal.TerminalBuilder;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
+
 public class Launcher {
     static final ObjectMapper mapper = new JsonMapper();
     @SuppressWarnings("CallToPrintStackTrace")
     public static void main (String [] args) throws URISyntaxException, InterruptedException, IOException {
+        try (Terminal terminal =
+                         TerminalBuilder.builder()
+                                 .system(true)
+                                 .build()) {
+                terminal.enterRawMode();
+                // Left arrow key is 68
+                // Right arrow key is 67
+                // Up arrow key is 65
+                // down arrow key is 66
+                // enter key is 13
+    
         try (Scanner sc = new Scanner(System.in)) {
             String input;
             ArrayList<File> library = (ArrayList<File>) ReadLibrary();
             boolean finished = false;
-            
-            while (!finished) {
             clearConsole();
-            
-            // Greeting Dialogue
-            System.out.println("""
-                            ------------------- SIMPLE GAMES LAUNCHER -------------------
-                            \t1. View Library
-                            \t2. View Settings
-                            \t3. Exit""");
+            while (!finished) {
+                boolean validInput = false;
+                int option = 1;
+                int selectInt = 0;
+                while (!validInput) {
+                    
+                    // Greeting Dialogue
+                    String menuOut = (
+                                    "------------------- SIMPLE GAMES LAUNCHER -------------------\n\t" + 
+                                    (option == 1 ? "=> " : "") + "View Library\n\t" + 
+                                    (option == 2 ? "=> " : "") + "View Settings\n\t" + 
+                                    (option == 3 ? "=> " : "") + "Exit");
+                    
+                                    
+                    redraw(terminal, menuOut);
+                    selectInt = terminal.reader().read();
 
-            String option = "";
-            boolean validInput = false;
-            while (!validInput) {
-                option = sc.nextLine().trim();
+                    switch (selectInt) {
+                        // If user presses up arrow on keyboard, decrement option to a min of 1
+                        case 65 -> {
+                            option = Math.max(1, --option);
+                            redraw(terminal, menuOut);
+                        }
 
-                if (option.equals("1") || option.equals("2") || option.equals("3"))
-                    validInput = true;
-                //else
-                //    System.out.println("Invalid Input\nType 1, 2, or 3.");
-            }
+                        // If user presses down arrow on keyboard, increment option to a max of 3
+                        case 66 -> {
+                            option = Math.min(3, ++option);
+                            redraw(terminal, menuOut);
+                        }
+
+                        // If user presses right arrow or the enter key on keyboard, change validInput to true
+                        case 67, 13 -> {
+                            validInput = true;
+                            redraw(terminal, menuOut);
+                        }
+
+                        default -> {
+                        }
+                    }
+  
+                }
             
             clearConsole();
             
             switch (option) {
                 // Case "1": User selects 1. Library
-                case "1" -> {
+                case 1 -> {
                     validInput = false;
                     while (!validInput) {
                         clearConsole();
@@ -69,9 +106,9 @@ public class Launcher {
                         
                         
                         // User selects game
-                        option = sc.nextLine().trim();
+                        String soption = sc.nextLine().trim();
                         try {
-                            int choice = Integer.parseInt(option);
+                            int choice = Integer.parseInt(soption);
                             
                             // If the user input is an int between 1 and the number of games, continue to game, otherwise loop
                             if (choice >= 1 && choice <= library.size()) {
@@ -136,6 +173,8 @@ public class Launcher {
                                             if (replayInt != 1)
                                                 doneWithGame = true;
 
+                                            clearConsole();
+
                                         }
                                     } catch (IOException | InterruptedException e) {
                                         System.out.println("Could not launch game: " + e);
@@ -151,7 +190,7 @@ public class Launcher {
                 }
 
                 // Case "2": User selects 2. Settings
-                case "2" -> {
+                case 2 -> {
                     validInput = false;
                     while (!validInput) {
                         clearConsole();
@@ -196,6 +235,7 @@ public class Launcher {
             }
             }
         }
+        } 
     }
 
     /**
@@ -229,6 +269,16 @@ public class Launcher {
                 System.out.println();
             }
         }
+    }
+
+    public static void redraw(Terminal terminal, String content) {
+        PrintWriter out = terminal.writer();
+        out.print("\033[H");          // cursor to top-left (no clearing)
+        // erase leftover characters at the end of each line
+        out.print(content.replace("\n", "\033[K\n"));
+        out.print("\033[K");          // clear rest of the last line
+        out.print("\033[J");          // clear anything below the menu
+        out.flush();
     }
 
     /**
