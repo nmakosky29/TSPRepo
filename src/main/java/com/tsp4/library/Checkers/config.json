@@ -3,6 +3,8 @@
   "columns": 8,
   "rows": 8,
   "emptyChar": "*",
-  "playerChar": "X",
-  "botChar": "O"
+  "playerChar": "x",
+  "playerKingChar": "X",
+  "botChar": "o",
+  "botKingChar": "O"
 }
